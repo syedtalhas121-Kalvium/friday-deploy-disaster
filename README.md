@@ -60,3 +60,31 @@ Your job is to find and fix all 8 bugs. The files contain comments pointing you 
 - **GitHub PR** — Branch named `fix/friday-disaster-[your-name]`. Must include a clear title and a description outlining your fixes.
 
 - **Google Drive Video** — A 3-5 minute video walking through demonstrating the fixed API endpoints working correctly in Postman or Thunder Client. Make sure the link permissions are set to "Anyone with the link can edit".
+
+## Implemented Fixes
+
+The solution branch applies all eight requested repairs. Configuration is loaded with `dotenv`, CORS is restricted to `FRONTEND_ORIGIN`, and the server port is read from `PORT`. User creation now validates non-empty `name` and `email` values before Prisma is called, returns `201 Created`, and forwards database failures to the centralized error handler. User lookup now awaits Prisma, returns `404 Not Found` when a record is absent, and rejects malformed IDs with `400 Bad Request`. Deletion retains the required `204 No Content` response and validates IDs consistently.
+
+## Verification
+
+After setting a working PostgreSQL `DATABASE_URL` in `.env`, run:
+
+```bash
+npm install
+npx prisma generate
+npm run dev
+```
+
+The endpoints can then be verified with Postman or any HTTP client:
+
+| Request | Expected result |
+|---|---|
+| `POST /users` with `{ "name": "Ada", "email": "ada@example.com" }` | `201 Created` with the user payload |
+| `POST /users` without `name` or `email` | `400 Bad Request` with formatted JSON |
+| Duplicate `POST /users` email | `409 Conflict` with formatted JSON |
+| `GET /users/:id` for an existing record | `200 OK` with the user payload |
+| `GET /users/:id` for a missing record | `404 Not Found` with formatted JSON |
+| `GET /users/not-an-id` | `400 Bad Request` with formatted JSON |
+| `DELETE /users/:id` for an existing record | `204 No Content` |
+
+Never commit the local `.env` file; use `.env.example` as the configuration template.
